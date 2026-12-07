@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal Model Code Generator | Ty Innovations</title>
+<style>
+:root {
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1d1d1f;
+  background: #f5f5f7;
+  --accent: #0066cc;
+  --muted: #626268;
+  --line: #e5e5e9;
+  --surface: #fff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.header-inner {
+  width: min(1120px, calc(100% - 48px)); margin: auto; min-height: 54px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.header-inner strong { font-size: .92rem; font-weight: 650; }
+.version { font-size: .78rem; color: var(--muted); }
+main { width: min(1120px, calc(100% - 48px)); margin: 48px auto 64px; }
+h1 { margin: 0 0 26px; font-size: clamp(1.9rem, 5vw, 3.15rem); line-height: 1.08; letter-spacing: -.055em; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.card, .optional { min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.card { padding: 22px; margin: 0 0 12px; }
+fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+legend, summary { font-size: .95rem; font-weight: 650; }
+legend { padding: 0; margin-bottom: 14px; }
+.optional { margin-bottom: 8px; }
+.optional > summary { padding: 14px 20px; }
+.optional fieldset { padding: 2px 20px 17px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); margin: 0 3px 4px 0; }
+details[open] > summary::after { transform: rotate(225deg); margin-top: 7px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wide { grid-column: 1/-1; }
+.dimensions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.quick-specs { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.advanced > summary { padding: 15px 20px; }
+.advanced-body { padding: 0 16px 8px; }
+.advanced-body .optional { border-radius: 12px; }
+.advanced-body .optional:last-child { margin-bottom: 8px; }
+.hint { font-size: .81rem; }
+.import-title { font-size: 1rem; margin: 0; }
+.text-import { margin-top: 12px; }
+.text-import summary { justify-content: flex-start; font-size: .82rem; }
+.text-import button, .import-review button { margin-top: 8px; }
+.import-review { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.import-review label { padding: 3px 0; }
+@media (max-width: 370px) { .dimensions { gap: 6px; } }
+label { display: block; font-size: .82rem; font-weight: 550; }
+input, select, textarea, button { font: inherit; }
+input, select, textarea { color: inherit; accent-color: var(--accent); }
+input:not([type=radio]):not([type=checkbox]), select, textarea {
+  display: block; width: 100%; min-height: 38px; margin-top: 5px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fafafa;
+}
+textarea { resize: vertical; min-height: 65px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+aside { position: sticky; top: 18px; max-height: calc(100dvh - 36px); overflow: auto; }
+.code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.code-row + label { margin-top: 16px; }
+.code { display: block; overflow-wrap: anywhere; padding: 4px 0; font-size: clamp(1.3rem, 3vw, 1.85rem); font-weight: 680; letter-spacing: -.035em; }
+.technical { font: 600 .9rem/1.5 ui-monospace, monospace; letter-spacing: 0; }
+.actions, .choices { display: flex; flex-wrap: wrap; gap: 7px; }
+button { border: 0; border-radius: 999px; background: #f2f2f4; color: #29292c; padding: 7px 12px; font-size: .8rem; font-weight: 600; cursor: pointer; }
+button.primary { background: var(--accent); color: white; }
+button:hover:enabled { filter: brightness(.94); }
+button:disabled { opacity: .45; cursor: default; }
+.output-actions { margin-top: 16px; }
+p { margin: 8px 0 0; color: var(--muted); }
+.notice { color: #775008; font-size: .81rem; }
+.error { color: #a02626; font-size: .81rem; }
+p:empty { display: none; }
+.choice { display: inline-flex; gap: 6px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: 999px; }
+.choice:has(input:checked) { border-color: var(--accent); }
+.swatch { width: 14px; height: 14px; border: 1px solid #767680; border-radius: 50%; }
+.diagram { display: inline-block; width: 22px; height: 15px; border: 2px solid #b8c1cf; border-inline-color: var(--accent); }
+.s3, .s4 { border-bottom-color: var(--accent); }
+.s4 { border-top-color: var(--accent); }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 7px 12px; margin: 0; font-size: .82rem; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+aside details[open] > summary { margin-bottom: 14px; }
+aside details details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+h3 { margin: 12px 0 5px; font-size: .82rem; }
+@media (max-width: 760px) {
+  .header-inner, main { width: calc(100% - 32px); }
+  main { margin-top: 32px; }
+  .layout { grid-template-columns: 1fr; gap: 14px; }
+  aside { position: static; max-height: none; overflow: visible; }
+  input:not([type=radio]):not([type=checkbox]), select, textarea { font-size: 16px; }
+}
+@media (max-width: 370px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="header-inner"><strong>Ty Innovations</strong><span class="version">Version 3.8</span></div></header>
+<main>
+<h1>Model Code Generator</h1>
+<div class="layout">
+<form id="specs" autocomplete="off" novalidate></form>
+<aside aria-label="Live model outputs">
+<section class="card" aria-label="Model codes">
+<label for="commercial">Commercial model</label>
+<div class="code-row"><output id="commercial" class="code"></output><button type="button" data-action="commercial" aria-label="Copy commercial model">Copy</button></div>
+<label for="technical">Internal technical code</label>
+<div class="code-row"><output id="technical" class="code technical"></output><button type="button" data-action="technical" aria-label="Copy internal technical code">Copy</button></div>
+<div class="actions output-actions"><button type="button" class="primary" data-action="both">Copy codes and specs</button></div>
+<p id="readyHint" class="hint"></p>
+<p id="warning" class="notice"></p><p id="errors" class="error" aria-live="polite"></p><p id="status" role="status"></p>
+</section>
+<details class="card">
+<summary>Product specifications</summary><dl id="details"></dl>
+<details><summary>Model code segments</summary><h3>Commercial</h3><dl id="commercialSegments"></dl><h3>Internal</h3><dl id="technicalSegments"></dl></details>
+</details>
+<details class="card">
+<summary>More actions</summary>
+<div class="actions"><button type="button" data-action="json">Export JSON</button><button type="button" data-action="specifications">Copy specifications</button><button type="button" data-action="excel">Copy Excel row</button><button type="button" data-action="headers">Copy Excel headers</button><button type="button" data-action="reset">Reset form</button></div>
+</details>
+</aside>
+</div>
+</main>
+<script>
+'use strict';
+const CONFIG = {
+  brands: {RT:'Ty Innovations', YD:'YODA', AT:'ARCTON', NX:'NEXORA', VX:'VERTEX', custom:'Custom Brand'},
+  groups: {
+    'Stainless Steel Refrigeration': {UR:'Upright Chiller', UF:'Upright Freezer', UC:'Upright Combi', CR:'Undercounter Chiller', CF:'Undercounter Freezer', CC:'Undercounter Combi', BF:'Blast Freezer', BC:'Blast Chiller', UI:'Upright Ice Maker', CI:'Undercounter Ice Maker'},
+    'Display Showcase': {CK:'Cake and Pastry Showcase', FD:'Flower Display', GD:'Glass Door Display', OP:'Open Showcase', IO:'Island Open Showcase', IS:'Island Freezer Showcase', CD:'Undercounter Display', TD:'Tabletop Display'},
+    'Ice Cream Equipment': {ID:'Ice Cream Display', GF:'Glass Door Freezer', GM:'Gelato Machine', BF:'Blast Freezer', SS:'Soft Serve Dispenser'},
+    'Chest Freezer': {SG:'Sliding Glass Door Freezer', ST:'Swing Top Door Freezer'},
+    'Supermarket Display': {GS:'Glass Door Showcase', OP:'Open Showcase', IO:'Island Open Showcase', IS:'Island Freezer Showcase', SC:'Service Counter', MD:'Meat Display'},
+    'Dishwasher': {DW:'Dishwasher'},
+    'Cooking Appliances': {MW:'Microwave Oven', SO:'Speed Oven', CV:'Convection Oven', CO:'Combi Oven', MC:'Multi-Function Cooker', FW:'Food Warmer'},
+    'Cooking / Hot Range': {GR:'Griddle', GL:'Griller', GY:'Gyoza Machine', FR:'Fryer', SR:'Gas Stove Range', NB:'Noodle Boiler', KW:'Kwali Stove', IN:'Induction Stove', LP:'Low Pot Stove', BM:'Bain Marie', SM:'Salamander', SP:'Steamer'},
+    'Sushi and Rice Equipment': {SD:'Sushi Display Showcase', RR:'Sushi Rice Robot', SK:'Sushi Maker', RC:'Rice Cooker', RW:'Rice Washer'},
+    'Coldroom': {CL:'Coldroom', OC:'Outdoor Condensing Unit', AC:'Air Cooler'}
+  },
+  quantities: {D:'Doors', DR:'Drawers', SH:'Shelves', B:'Burners', T:'Fryer tanks', Z:'Cooking zones', BK:'Noodle baskets', PN:'Pans', TR:'Trays', HB:'Hobs', CY:'Cylinders', FL:'Flavours', FN:'Fans'},
+  equipment: {
+    D:'UR UF UC CR CF CC GD GF GS CD SG ST CL FD',
+    DR:'CR CF CC', SH:'OP IO TD SC MD ID SD', B:'KW SR LP', T:'FR',
+    Z:'GR GL MC KW', BK:'NB', PN:'BM ID', TR:'CO CV SO BF BC SP', HB:'IN',
+    CY:'GM SS', FL:'SS', FN:'AC'
+  },
+  refrigerationGroups: ['Stainless Steel Refrigeration','Display Showcase','Ice Cream Equipment','Chest Freezer','Supermarket Display','Coldroom'],
+  open: ['OP','IO'], island: ['IO','IS'],
+  gasEquipment: ['KW','FR','SR','NB','LP','GR','GL','GY','BM','SM','SP','CV','CO','MC','RC'],
+  construction: {'':'Select construction',HT:'Hood Type',UC:'Undercounter',CT:'Conveyor Type'},
+  blast: {'':'Not specified',AB:'Air Blast',NAB:'Non-Air Blast'},
+  faucetTypes: {'':'Not specified',FF:'Fixed Faucet',SF:'Swivel Faucet',SAF:'Swing-Arm Faucet',AF:'Automatic Faucet'},
+  deck: {'':'Not specified',WC:'Water-cooled deck',WL:'Waterless deck'},
+  modes: {'':'Not specified',CH:'Chilled',FZ:'Frozen',HOT:'Heated / Warmer',AMB:'Ambient',DT:'Dual temperature'},
+  heating: {'':'Not specified',DH:'Dry heating',WH:'Wet heating',FAH:'Forced-air heating',IRH:'Infrared heating'},
+  gas: {LPG:'LPG', TG:'Town Gas', NG:'Natural Gas'},
+  colours: {CB:['Black','#23252a'],CW:['White','#fff'],CSS:['Stainless Steel','#c3cbd3'],CG:['Grey','#808995'],CR:['Red','#cd3b42'],CBL:['Blue','#3272ce'],CBE:['Beige','#e3cfaf'],CGD:['Gold','#cea13e'],CCU:['Custom','linear-gradient(135deg,#8ab4ff,#fce28f)']},
+  capacity: {L:'Litres',KG:'Kilograms',KG24H:'Kilograms per 24 hours',KGH:'Kilograms per hour',TR:'Trays',CKW:'Cooling capacity in kW',RKH:'Racks per hour',PLH:'Plates per hour',GN:'GN pan capacity'},
+  refrigerants: ['R290','R600A','R134A','R404A','R448A','R449A','R744','R32','R452A','R410A'],
+  series: {'':'Standard',ECO:'Economy',PRO:'Professional',HD:'Heavy Duty',EL:'Elite'},
+  installation: {'':'Not specified',CT:'Countertop',FS:'Freestanding',BI:'Built-in',WM:'Wall mounted'},
+  doors: {'':'Not specified',S:'Solid door',G:'Glass door',DR:'Drawers',O:'Open display'},
+  compressor: {'':'Not specified',INV:'Inverter',FIX:'Fixed speed'},
+  system: {'':'Not specified',PI:'Plug-in / Self-contained',REM:'Remote refrigeration'},
+  curtain: {'':'Not specified',MNC:'Manual night curtain',ENC:'Motorised night curtain',NNC:'Without night curtain'},
+  access: {'':'Not specified','2SA':'Two-sided access','3SA':'Three-sided access','4SA':'Four-sided access'},
+  supply: {'':'Not applicable','230V1P':'230V single phase','400V3P':'400V three phase','200V3P':'200V three phase','110V1P':'110V single phase',custom:'Custom voltage and phase'}
+};
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object,key);
+const STORAGE = 'ty-model-generator-v3.4';
+const defaults = {
+  brand:'RT',group:Object.keys(CONFIG.groups)[0],product:'UR',dimensionMethod:'auto',
+  rounding:'nearest',heightMode:'nominal',powerUnit:'W',phase:'1',capacityUnit:'L',
+  includeQuantity:true,includeCapacity:true,includePower:false,includeHeight:false,
+  includeFaucets:true,includeDeck:true,includeChilled:false
+};
+const ICE_MAKERS = ['UI','CI'];
+const numeric = (step = 'any') => ({type:'number',step,min:'0'});
+const options = values => Object.fromEntries(values.map(value => [value,value]));
+const form = document.querySelector('#specs');
+const controls = {};
+const wrappers = {};
+const sections = {};
+const byId = id => document.getElementById(id);
+function make(tag, properties = {}, parent) {
+  const node = Object.assign(document.createElement(tag), properties);
+  parent?.append(node);
+  return node;
+}
+let advancedBody;
+function section(id, title) {
+  const essential = id === 'identity' || id === 'dimensions';
+  const panel = make(essential ? 'section' : 'details', {className:essential ? 'card' : 'optional'}, essential ? form : advancedBody);
+  if (!essential) make('summary', {textContent:title}, panel);
+  const box = make('fieldset', {}, panel);
+  make('legend', {textContent:title,className:essential ? '' : 'sr-only'}, box);
+  sections[id] = panel;
+  return make('div', {className:'grid'}, box);
+}
+function fill(select, values) {
+  select.replaceChildren();
+  for (const [value, label] of Object.entries(values)) make('option', {value,textContent:label}, select);
+}
+function field(parent, id, label, settings = {}) {
+  const wrapper = make('label', {textContent:label,className:settings.wide ? 'wide' : ''}, parent);
+  const tag = settings.options ? 'select' : settings.multiline ? 'textarea' : 'input';
+  const control = make(tag, {id,name:id,...settings.attrs}, wrapper);
+  if (settings.options) fill(control,settings.options);
+  controls[id] = control;
+  wrappers[id] = wrapper;
+}
+function select(parent, id, label, values) {
+  field(parent,id,label,{options:values});
+}
+function check(parent, id, label) {
+  const wrapper = make('label', {className:'wide'}, parent);
+  controls[id] = make('input', {type:'checkbox',id,name:id}, wrapper);
+  wrapper.append(' ' + label);
+  wrappers[id] = wrapper;
+}
+function choices(parent, id, legend, values, preview) {
+  const wrapper = make('div',{className:'wide'},parent);
+  make('p',{textContent:legend},wrapper);
+  const row = make('div',{className:'choices',role:'group'},wrapper);
+  row.setAttribute('aria-label',legend);
+  const radios = {};
+  for (const [value,label] of Object.entries(values)) {
+    const item = make('label',{className:'choice'},row);
+    radios[value] = make('input',{type:'radio',name:id,value},item);
+    preview(item,value);
+    item.append(label);
+  }
+  controls[id] = radios;
+  wrappers[id] = wrapper;
+}
+const importPanel = make('section',{className:'card'},form);
+make('h2',{textContent:'Import product specs',className:'import-title'},importPanel);
+make('p',{textContent:'Paste an English screenshot or choose an image to fill in the specs.'},importPanel);
+const sourceActions = make('div',{className:'actions output-actions'},importPanel);
+const screenshotInput = make('input',{type:'file',accept:'image/*',hidden:true},sourceActions);
+make('button',{type:'button',className:'primary',textContent:'Choose screenshot',onclick:()=>screenshotInput.click()},sourceActions);
+const textImport = make('details',{className:'text-import'},importPanel);
+make('summary',{textContent:'Paste specs as text'},textImport);
+const sourceText = make('textarea',{placeholder:'Paste product specs here'},textImport);
+sourceText.setAttribute('aria-label','Product specification text');
+const textButton = make('button',{type:'button',textContent:'Read text'},textImport);
+const importStatus = make('p',{className:'hint',role:'status'},importPanel);
+const review = make('div',{className:'import-review',hidden:true},importPanel);
+let suggestions = [];
+function interpretSpecs(text) {
+  const found = [];
+  const add = (id,label,value) => {
+    if (value !== undefined && value !== '' && !found.some(item=>item.id===id)) found.push({id,label,value});
+  };
+  const lookup = text.replace(/[^a-z0-9]+/gi,' ').toLowerCase();
+  const names = Object.entries(CONFIG.groups).flatMap(([group,products])=>Object.entries(products).map(([code,name])=>({group,code,name})));
+  const normalize = name=>name.toLowerCase().replace(/[^a-z0-9]+/g,' ');
+  const matches = names.filter(({name})=>(' '+lookup+' ').includes(' '+normalize(name)+' '));
+  if (/\bcake\s+(?:and\s+pastry\s+)?(?:showcase|display)\b/i.test(text)) {
+    matches.push(names.find(({code})=>code==='CK'));
+  }
+  const specific = matches.filter(item=>!matches.some(other=>normalize(other.name).includes(normalize(item.name)) && other.name.length>item.name.length));
+  if (specific.length && specific.every(item=>item.code===specific[0].code)) {
+    const {group,code,name} = specific[0];
+    add('productPicker','Product type',group+'|'+code);
+    found[found.length-1].display = name;
+  }
+  for (const [id,label,pattern] of [
+    ['width','Width',/\b(?:width|w)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*mm\b/i],
+    ['depth','Depth',/\b(?:depth|d)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*mm\b/i],
+    ['height','Height',/\b(?:height|h)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*mm\b/i],
+    ['tiers','Display tiers',/\b(\d+)\s*[- ]?\s*(?:display\s+)?tiers?\b/i],
+    ['refrigerant','Refrigerant',/\b(R(?:290|600A|134A|404A|448A|449A|744|32|452A|410A))\b/i]
+  ]) {
+    const match = text.match(pattern);
+    if (match) add(id,label,match[1].toUpperCase());
+  }
+  const dimensions = text.match(/\b(\d{2,5}(?:\.\d+)?)\s*(?:mm\s*)?[x×]\s*(\d{2,5}(?:\.\d+)?)\s*(?:mm\s*)?[x×]\s*(\d{2,5}(?:\.\d+)?)\s*mm\b/i);
+  if (dimensions) ['width','depth','height'].forEach((id,index)=>add(id,id[0].toUpperCase()+id.slice(1),dimensions[index+1]));
+  const power = text.split(/\r?\n/).filter(line=>!/\bgas\b/i.test(line)).join('\n').match(/\b(?:rated\s+)?(?:electrical\s+)?(?:power(?:\s+(?:rating|consumption|input))?|electrical\s+input)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(kW|W)\b/i);
+  if (power) add('power','Electrical power',power[1]+' '+(power[2].toLowerCase()==='kw'?'kW':'W'));
+  return found;
+}
+function reviewSpecs(text) {
+  suggestions = interpretSpecs(text);
+  review.replaceChildren();
+  review.hidden = !suggestions.length;
+  importStatus.textContent = suggestions.length ? 'Check the values before applying.' : 'No supported specs found. Try a clearer crop, paste the text, or enter specs below.';
+  if (!suggestions.length) return;
+  for (const item of suggestions) {
+    const label = make('label',{},review);
+    item.check = make('input',{type:'checkbox',checked:true},label);
+    label.append(' '+item.label+': '+(item.display ?? item.value));
+  }
+  make('button',{type:'button',className:'primary',textContent:'Apply selected specs',onclick:applySpecs},review);
+}
+function applySpecs() {
+  const selected = suggestions.filter(item=>item.check.checked);
+  const product = selected.find(item=>item.id==='productPicker');
+  if (product) {
+    productPicker.value = product.value;
+    productPicker.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  let applied = Number(Boolean(product));
+  for (const {id,value} of selected) {
+    if (id==='productPicker' || wrappers[id].closest('[hidden]')) continue;
+    if (id==='power') {
+      const [amount,unit] = value.split(' ');
+      set('power',amount);
+      set('powerUnit',unit);
+    } else {
+      set(id,value);
+    }
+    applied++;
+  }
+  refresh();
+  update();
+  review.hidden = true;
+  importStatus.textContent = applied === selected.length
+    ? (applied ? 'Specs filled in. Review the form below.' : 'No specs selected.')
+    : 'Applicable specs filled in. Some values do not match the selected product.';
+}
+let readingScreenshot = false;
+async function readScreenshot(file) {
+  if (readingScreenshot || !file) return;
+  readingScreenshot = true;
+  review.hidden = true;
+  importStatus.textContent = 'Preparing screenshot reader…';
+  let worker;
+  try {
+    if (!window.Tesseract) await new Promise((resolve,reject)=>{
+      make('script',{src:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',onload:resolve,onerror:reject},document.head);
+    });
+    worker = await window.Tesseract.createWorker('eng',1,{logger:message=>{
+      if (message.status==='recognizing text') importStatus.textContent = 'Reading screenshot… '+Math.round(message.progress*100)+'%';
+    }});
+    const {data} = await worker.recognize(file);
+    sourceText.value = data.text;
+    reviewSpecs(data.text);
+  } catch {
+    importStatus.textContent = 'Screenshot reader could not load or read this image. Check your internet connection or paste the specs as text.';
+  } finally {
+    try { await worker?.terminate(); } catch {}
+    screenshotInput.value = '';
+    readingScreenshot = false;
+  }
+}
+screenshotInput.addEventListener('change',()=>readScreenshot(screenshotInput.files[0]));
+textButton.addEventListener('click',()=>{if (!readingScreenshot) reviewSpecs(sourceText.value);});
+document.addEventListener('paste',event=>{
+  const image = Array.from(event.clipboardData?.files ?? []).find(file=>file.type.startsWith('image/'));
+  if (!image) return;
+  event.preventDefault();
+  readScreenshot(image);
+});
+let grid = section('identity','Product');
+select(grid,'brand','Brand',CONFIG.brands);
+const productLabel = make('label',{textContent:'Product type'},grid);
+const productPicker = make('select',{id:'productPicker',name:'productPicker'},productLabel);
+for (const [category,products] of Object.entries(CONFIG.groups)) {
+  const group = make('optgroup',{label:category},productPicker);
+  for (const [code,label] of Object.entries(products)) make('option',{value:category+'|'+code,textContent:label},group);
+}
+field(grid,'customBrand','Custom brand prefix',{attrs:{maxLength:4,placeholder:'2–4 letters'}});
+select(grid,'group','Category',options(Object.keys(CONFIG.groups)));
+select(grid,'product','Product type',CONFIG.groups[defaults.group]);
+wrappers.group.hidden = true;
+wrappers.product.hidden = true;
+grid = section('dimensions','Dimensions (mm)');
+const dimensions = make('div',{className:'dimensions wide'},grid);
+for (const [id,label] of [['width','Width'],['depth','Depth'],['height','Height']]) {
+  field(dimensions,id,label,{attrs:{...numeric(),required:true,inputMode:'decimal'}});
+}
+make('p',{className:'wide hint',textContent:'You can paste W × D × H into any dimension field.'},grid);
+const quickSpecs = make('div',{className:'grid quick-specs wide'},grid);
+field(quickSpecs,'tiers','Display tiers (including bottom deck)',{attrs:{...numeric('1'),min:'1',required:true}});
+select(quickSpecs,'construction','Dishwasher construction',CONFIG.construction);
+controls.construction.required = true;
+for (const [suffix,label] of Object.entries(CONFIG.quantities)) field(quickSpecs,'qty'+suffix,label,{attrs:numeric('1')});
+select(quickSpecs,'mode','Operating mode',CONFIG.modes);
+select(quickSpecs,'energy','Energy source',{'':'Not specified',E:'Electric'});
+field(quickSpecs,'faucets','Faucets (0 for none)',{attrs:numeric('1')});
+choices(quickSpecs,'access','Island access',CONFIG.access,(item,value)=>{
+  if(value) make('span',{className:'diagram s'+value[0]},item).setAttribute('aria-hidden','true');
+});
+const requiredPower = make('div',{className:'grid wide'},quickSpecs);
+const requiredGas = make('div',{className:'grid wide'},quickSpecs);
+const advanced = make('details',{className:'optional advanced'},form);
+make('summary',{textContent:'Advanced specifications'},advanced);
+advancedBody = make('div',{className:'advanced-body'},advanced);
+grid = section('modelOptions','Model options');
+select(grid,'series','Product series',CONFIG.series);
+select(grid,'dimensionMethod','Commercial dimension method',{auto:'Automatic',nominal:'Nominal width + depth',width:'Exact width only',exact:'Exact width × depth',manual:'Manual dimension code'});
+select(grid,'rounding','Nominal rounding',{nearest:'Nearest 100 mm',down:'Round down',up:'Round up',manual:'Manual override'});
+field(grid,'manualDimension','Manual dimension code',{attrs:{maxLength:30,placeholder:'e.g. 1310'}});
+check(grid,'includeHeight','Include height identifier for multiple height variants');
+select(grid,'heightMode','Height identifier format',{nominal:'Nominal height',exact:'Exact height'});
+grid = section('configuration','Stove details');
+select(grid,'faucetType','Faucet type',CONFIG.faucetTypes);
+select(grid,'deck','Water cooling design',CONFIG.deck);
+select(grid,'blast','Burner technology',CONFIG.blast);
+grid = section('power','Electrical and gas');
+const electricalDetails = grid;
+field(requiredGas,'gasPower','Total rated gas input (kW)',{attrs:numeric()});
+requiredGas.append(wrappers.blast);
+field(grid,'power','Rated electrical power',{attrs:numeric()});
+select(grid,'powerUnit','Power unit',{W:'W',kW:'kW'});
+select(grid,'supply','Electrical supply',CONFIG.supply);
+field(grid,'voltage','Custom voltage (V)',{attrs:numeric('1')});
+select(grid,'phase','Custom electrical phase',{'1':'Single phase','3':'Three phase'});
+grid = section('capacity','Capacity');
+field(grid,'capacity','Rated capacity',{attrs:numeric()});
+field(quickSpecs,'production','Ice production (kg per 24 hours)',{attrs:numeric()});
+select(grid,'capacityUnit','Capacity unit',CONFIG.capacity);
+field(grid,'washingCapacity','Washing capacity (include unit)',{attrs:{placeholder:'e.g. 30 L per cycle'}});
+field(grid,'racksPerHour','Racks per hour',{attrs:numeric('1')});
+field(grid,'platesPerHour','Plates per hour',{attrs:numeric('1')});
+grid = section('refrigeration','Refrigeration');
+select(grid,'door','Door configuration',CONFIG.doors);
+select(grid,'compressor','Compressor technology',CONFIG.compressor);
+select(grid,'system','Refrigeration system',CONFIG.system);
+select(grid,'refrigerant','Refrigerant',{'':'Not specified',...options(CONFIG.refrigerants),custom:'Custom'});
+field(grid,'customRefrigerant','Custom refrigerant',{attrs:{maxLength:24}});
+grid = section('temperature','Operating temperature');
+select(grid,'heating','Heating technology',CONFIG.heating);
+field(grid,'minTemp','Minimum temperature (°C)',{attrs:{type:'number',step:'any'}});
+field(grid,'maxTemp','Maximum temperature (°C)',{attrs:{type:'number',step:'any'}});
+select(sections.refrigeration.querySelector('.grid'),'curtain','Night curtain',CONFIG.curtain);
+grid = section('finish','Installation, finish and revision');
+select(grid,'installation','Installation type',CONFIG.installation);
+select(grid,'variant','Design variant',{'':'Not specified',...options([... 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'])});
+field(grid,'revision','Technical revision (01–99)',{attrs:{...numeric('1'),max:'99'}});
+choices(grid,'colour','Exterior colour',{'':'Not specified',...Object.fromEntries(Object.entries(CONFIG.colours).map(([key,[label]])=>[key,label]))},(item,value)=>{
+  if(value) make('span',{className:'swatch',style:'background:'+CONFIG.colours[value][1]},item).setAttribute('aria-hidden','true');
+});
+field(grid,'customColour','Custom colour reference',{attrs:{maxLength:30,placeholder:'e.g. RAL9005'}});
+grid = section('commercialOptions','Commercial code options');
+check(grid,'includeQuantity','Include configuration quantities');
+check(grid,'includeCapacity','Include capacity');
+check(grid,'includePower','Include rated electrical power');
+check(grid,'includeFaucets','Include faucet quantity');
+check(grid,'includeDeck','Include water cooling design');
+check(grid,'includeChilled','Include CH for chilled products');
+make('p',{className:'hint wide',textContent:'Omitting distinguishing specs can result in the same commercial model for different products.'},grid);
+grid = section('notes','Supplier and product notes');
+field(grid,'oem','Original OEM model number');
+field(grid,'supplier','Supplier name');
+field(grid,'design','Design description',{wide:true,multiline:true});
+field(grid,'remarks','Product remarks',{wide:true,multiline:true});
+function get(id) {
+  const control = controls[id];
+  if (!('nodeType' in control)) return Object.values(control).find(input=>input.checked)?.value ?? '';
+  if (control.type === 'checkbox') return control.checked;
+  return control.value.trim();
+}
+function set(id,value) {
+  const control = controls[id];
+  if (!('nodeType' in control)) {
+    (control[value] ?? control['']).checked = true;
+  } else if (control.type === 'checkbox') {
+    control.checked = value === true;
+  } else {
+    control.value = value ?? '';
+  }
+}
+function snapshot() {
+  return Object.fromEntries(Object.keys(controls).map(id=>[id,get(id)]));
+}
+function rules(group,product,selectedMode = '',energy = '') {
+  const display = ['Display Showcase','Supermarket Display'].includes(group) || ['ID','SD'].includes(product);
+  const supportsMode = display || product === 'FW';
+  const defaultMode = product === 'FW' ? 'HOT' : product === 'IS' ? 'FZ' : '';
+  const mode = supportsMode ? (selectedMode || defaultMode) : '';
+  const gasOnly = product === 'SR';
+  return {
+    mode,supportsMode,defaultMode,gasOnly,
+    cake:product === 'CK', dishwasher:product === 'DW', kwali:product === 'KW',
+    stove:product === 'KW' || product === 'LP',
+    open:CONFIG.open.includes(product), island:CONFIG.island.includes(product),
+    refrigeration:!['HOT','AMB'].includes(mode) && (CONFIG.refrigerationGroups.includes(group) || product === 'SD' || ['CH','FZ','DT'].includes(mode)),
+    cooking:['Cooking Appliances','Cooking / Hot Range'].includes(group) || product === 'RC',
+    energy:product === 'IN' ? {IND:'Induction'} : {
+      '':gasOnly ? 'Select gas type' : 'Not specified',
+      ...(gasOnly ? {} : {E:'Electric'}),...(product === 'KW' ? {IND:'Induction'} : {}),
+      ...(CONFIG.gasEquipment.includes(product) ? CONFIG.gas : {})
+    },
+    requiresPower:product === 'IN' || energy === 'IND' || (['KW','LP'].includes(product) && energy === 'E'),
+    stoveQuantity:product === 'KW' && ['E','IND'].includes(energy) ? 'Z' : 'B',
+    quantities:Object.keys(CONFIG.equipment).filter(suffix=>CONFIG.equipment[suffix].split(' ').includes(product) && (product !== 'KW' || suffix === (['E','IND'].includes(energy) ? 'Z' : 'B'))),
+    dimension:CONFIG.open.includes(product) ? 'nominal' : product === 'CL' ? 'exact' : 'width'
+  };
+}
+function refresh() {
+  const rule = rules(get('group'),get('product'),get('mode'),get('energy'));
+  const isNominal = get('dimensionMethod') === 'nominal' || (get('dimensionMethod') === 'auto' && rule.dimension === 'nominal');
+  const show = (id,visible) => { wrappers[id].hidden = !visible; };
+  show('customBrand',get('brand') === 'custom');
+  show('rounding',isNominal);
+  show('manualDimension',get('dimensionMethod') === 'manual' || (isNominal && get('rounding') === 'manual'));
+  show('heightMode',get('includeHeight'));
+  const gas = hasOwn(CONFIG.gas,get('energy'));
+  show('mode',rule.supportsMode);
+  show('energy',rule.cooking && get('product') !== 'IN');
+  show('gasPower',gas);
+  show('blast',rule.kwali && gas);
+  requiredGas.hidden = !gas;
+  show('tiers',rule.cake);
+  show('production',ICE_MAKERS.includes(get('product')));
+  show('capacity',!ICE_MAKERS.includes(get('product')));
+  show('capacityUnit',!ICE_MAKERS.includes(get('product')));
+  sections.capacity.hidden = ICE_MAKERS.includes(get('product'));
+  show('construction',rule.dishwasher);
+  show('faucets',rule.stove);
+  show('faucetType',rule.stove && Number(get('faucets')) > 0);
+  show('deck',rule.kwali);
+  for (const id of ['washingCapacity','racksPerHour','platesPerHour']) show(id,rule.dishwasher);
+  show('voltage',get('supply') === 'custom');
+  show('phase',get('supply') === 'custom');
+  show('customColour',get('colour') === 'CCU');
+  show('access',rule.island);
+  for (const suffix of Object.keys(CONFIG.quantities)) show('qty'+suffix,rule.quantities.includes(suffix));
+  sections.configuration.hidden = wrappers.faucetType.hidden && wrappers.deck.hidden;
+  const powerFields = rule.requiresPower ? requiredPower : electricalDetails;
+  if (wrappers.power.parentNode !== powerFields) powerFields.prepend(wrappers.power,wrappers.powerUnit);
+  requiredPower.hidden = !rule.requiresPower;
+  controls.power.required = rule.requiresPower;
+  quickSpecs.hidden = [...quickSpecs.children].every(field=>field.hidden);
+  sections.refrigeration.hidden = !rule.refrigeration;
+  show('door',rule.refrigeration && !rule.open && !['OC','AC'].includes(get('product')));
+  show('compressor',rule.refrigeration && get('product') !== 'AC');
+  show('curtain',rule.open && rule.refrigeration);
+  sections.temperature.hidden = !rule.refrigeration && rule.mode !== 'HOT';
+  show('heating',rule.mode === 'HOT');
+  show('customRefrigerant',rule.refrigeration && get('refrigerant') === 'custom');
+}
+function restore(data) {
+  const saved = {...defaults,...data};
+  if (saved.group === 'Display Showcase' && saved.product === 'CS') saved.product = 'CK';
+  form.reset();
+  set('group',hasOwn(CONFIG.groups,saved.group) ? saved.group : defaults.group);
+  fill(controls.product,CONFIG.groups[get('group')]);
+  set('product',hasOwn(CONFIG.groups[get('group')],saved.product) ? saved.product : Object.keys(CONFIG.groups[get('group')])[0]);
+  productPicker.value = get('group')+'|'+get('product');
+  fill(controls.energy,rules(get('group'),get('product')).energy);
+  for (const id of Object.keys(controls)) {
+    if (id === 'group' || id === 'product') continue;
+    if (hasOwn(saved,id)) set(id,saved[id]);
+    if (controls[id].tagName === 'SELECT' && controls[id].selectedIndex < 0) controls[id].selectedIndex = 0;
+  }
+  const rule = rules(get('group'),get('product'));
+  if (rule.defaultMode && !get('mode')) set('mode',rule.defaultMode);
+  refresh();
+}
+const decimal = number => number.toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:20});
+function generate(data,badNumber = []) {
+  const errors = [];
+  const invalid = new Set(badNumber);
+  const rule = rules(data.group,data.product,data.mode,data.energy);
+  const token = value => String(value).replace(/\./g,'P');
+  const number = (id,label,{required = false,integer = false,min = 0,max = Number.MAX_SAFE_INTEGER} = {}) => {
+    const raw = data[id];
+    if (!raw && !invalid.has(id)) {
+      if (required) errors.push('Enter '+label+'.');
+      return '';
+    }
+    const value = Number(raw);
+    if (invalid.has(id) || !Number.isFinite(value) || value <= min || value > max || (integer && !Number.isInteger(value))) {
+      errors.push('Enter a valid '+(integer ? 'whole number' : 'number')+' for '+label+'.');
+      return '';
+    }
+    return decimal(value);
+  };
+  const identifier = (id,label,pattern = /^[A-Z0-9]+$/) => {
+    const value = data[id].toUpperCase();
+    if (!pattern.test(value) || ['NAN','UNDEFINED'].includes(value)) {
+      errors.push('Enter a valid '+label+'.');
+      return '';
+    }
+    return value;
+  };
+  const brand = data.brand === 'custom' ? identifier('customBrand','custom brand prefix (2–4 letters)',/^[A-Z]{2,4}$/) : data.brand;
+  const width = number('width','width',{required:true});
+  const depth = number('depth','depth',{required:true});
+  const height = number('height','height',{required:true});
+  const actualDimensions = width && depth && height ? [width,depth,height].map(token).join('X') : '';
+  const method = data.dimensionMethod === 'auto' ? rule.dimension : data.dimensionMethod;
+  const round = {nearest:Math.round,down:Math.floor,up:Math.ceil}[data.rounding] ?? Math.round;
+  const nominalPart = (value,rounding) => String(rounding(Number(value)/100)).padStart(2,'0');
+  const nominalDimensions = width && depth ? nominalPart(width,round)+nominalPart(depth,round) : '';
+  let dimension = token(width);
+  if (method === 'exact') dimension = width && depth ? token(width)+'X'+token(depth) : '';
+  if (method === 'nominal') {
+    dimension = nominalDimensions;
+    if (width && depth && [width,depth].some(value=>round(Number(value)/100)>99) && data.rounding !== 'manual') {
+      errors.push('Nominal width and depth must each fit in two digits. Select a different dimension method or enter an override.');
+      dimension = '';
+    }
+  }
+  if (method === 'manual' || (method === 'nominal' && data.rounding === 'manual')) dimension = identifier('manualDimension','manual dimension code using letters and numbers');
+  const heightCode = data.includeHeight && height ? 'H'+(data.heightMode === 'exact' ? token(height) : nominalPart(height,Math.round)) : '';
+  const quantities = rule.quantities.flatMap(suffix=>{
+    const count = number('qty'+suffix,CONFIG.quantities[suffix].toLowerCase(),{integer:true,required:rule.stove && suffix===rule.stoveQuantity});
+    return count ? [[CONFIG.quantities[suffix],count+suffix]] : [];
+  });
+  const energy = rule.cooking && hasOwn(rule.energy,data.energy) ? data.energy : '';
+  if ((rule.stove || rule.gasOnly) && !energy) errors.push(rule.gasOnly ? 'Select the gas type.' : 'Select the stove energy source.');
+  const tiers = rule.cake ? number('tiers','display tier count',{required:true,integer:true}) : '';
+  const construction = rule.dishwasher && data.construction && hasOwn(CONFIG.construction,data.construction) ? data.construction : '';
+  if (rule.dishwasher && !construction) errors.push('Select the dishwasher construction type.');
+  const tierSegment = ['Display tiers',tiers ? 'C'+tiers : ''];
+  const constructionSegment = ['Dishwasher construction',construction];
+  const faucets = rule.stove ? number('faucets','faucet quantity',{integer:true,min:-1,required:true}) : '';
+  const faucetType = Number(faucets) > 0 ? data.faucetType : '';
+  const deck = rule.kwali ? data.deck : '';
+  const racks = rule.dishwasher ? number('racksPerHour','racks per hour',{integer:true}) : '';
+  const plates = rule.dishwasher ? number('platesPerHour','plates per hour',{integer:true}) : '';
+  const gas = hasOwn(CONFIG.gas,energy);
+  const blast = rule.kwali && gas ? data.blast : '';
+  if (rule.kwali && gas && !blast) errors.push('Select air blast or non-air blast.');
+  const stoveSegments = [['Burner technology',blast],['Faucet quantity',faucets === '' ? '' : faucets+'F'],['Water cooling design',deck]];
+  const gasValue = gas ? number('gasPower','rated gas input',{required:true}) : '';
+  const powerValue = number('power','rated electrical power',{required:rule.requiresPower});
+  const watts = powerValue ? Number((Number(powerValue)*(data.powerUnit === 'kW' ? 1000 : 1)).toPrecision(15)) : 0;
+  const power = watts ? token(decimal(watts))+'W' : '';
+  const gasPower = gasValue ? token(gasValue)+'GKW' : '';
+  const voltage = data.supply === 'custom' ? number('voltage','custom voltage',{required:true,integer:true}) : '';
+  const supply = data.supply === 'custom' ? (voltage ? voltage+'V'+data.phase+'P' : '') : data.supply;
+  const iceMaker = ICE_MAKERS.includes(data.product);
+  const capacityValue = iceMaker ? number('production','ice production') : number('capacity','rated capacity');
+  const capacity = capacityValue ? token(capacityValue)+(iceMaker ? 'KG24H' : data.capacityUnit) : '';
+  const colourRef = data.colour === 'CCU' ? identifier('customColour','custom colour reference using letters and numbers') : '';
+  const colour = data.colour === 'CCU' ? (colourRef ? 'CCU'+colourRef : '') : data.colour;
+  const refrigerant = rule.refrigeration ? (data.refrigerant === 'custom' ? identifier('customRefrigerant','custom refrigerant using letters and numbers') : data.refrigerant) : '';
+  let temperature = '';
+  if (rule.refrigeration || rule.mode === 'HOT') {
+    const minimum = number('minTemp','minimum temperature',{min:-Infinity});
+    const maximum = number('maxTemp','maximum temperature',{min:-Infinity});
+    if (minimum && maximum && Number(minimum)>Number(maximum)) errors.push('Minimum temperature must be at or below maximum temperature.');
+    const formatTemperature = value => (Number(value)>0 ? '+' : '')+value+' °C';
+    temperature = minimum && maximum ? formatTemperature(minimum)+' to '+formatTemperature(maximum)
+      : minimum ? 'Min '+formatTemperature(minimum) : maximum ? 'Max '+formatTemperature(maximum) : '';
+  }
+  const revision = number('revision','technical revision',{integer:true,max:99});
+  const base = ['Brand + product type',brand ? brand+data.product : ''];
+  const series = ['Product series',data.series];
+  const access = ['Island access',rule.island ? data.access : ''];
+  const energySegment = ['Energy source',energy];
+  const capacitySegment = ['Capacity',capacity];
+  const door = ['Door configuration',rule.refrigeration && !rule.open && !['OC','AC'].includes(data.product) ? data.door : ''];
+  const compressor = ['Compressor technology',rule.refrigeration && data.product !== 'AC' ? data.compressor : ''];
+  const system = ['Refrigeration system',rule.refrigeration ? data.system : ''];
+  const curtain = ['Night curtain',rule.open && rule.refrigeration ? data.curtain : ''];
+  const heating = ['Heating technology',rule.mode === 'HOT' ? data.heating : ''];
+  const modeSegment = ['Operating mode',rule.mode];
+  const capacitySegments = [capacitySegment,['Washing capacity (racks per hour)',racks ? racks+'RKH' : ''],
+    ['Washing capacity (plates per hour)',plates ? plates+'PLH' : '']];
+  const gasSegment = ['Rated gas input',gasPower];
+  const powerSegment = ['Rated electrical power',power];
+  const finish = ['Colour',colour];
+  const variant = ['Design variant',data.variant ? 'V'+data.variant : ''];
+  const commercialSegments = [base,tierSegment,series,constructionSegment,['Commercial dimensions',dimension],['Height identifier',heightCode],
+    ...(rule.mode !== 'CH' || data.includeChilled ? [modeSegment] : []),
+    ...(data.includeQuantity ? quantities : []),access,energySegment,stoveSegments[0],
+    ...(data.includeFaucets !== false ? [stoveSegments[1]] : []),...(data.includeDeck !== false ? [stoveSegments[2]] : []),
+    ...(data.includeCapacity ? capacitySegments : []),door,compressor,system,
+    ...(data.includePower || energy === 'IND' ? [powerSegment] : []),finish,variant].filter(([,value])=>value);
+  const technicalSegments = [base,tierSegment,series,constructionSegment,['Exact dimensions',actualDimensions],modeSegment,...quantities,access,energySegment,
+    ...stoveSegments.slice(0,2),['Faucet type',faucetType],stoveSegments[2],...capacitySegments,
+    door,compressor,system,curtain,heating,gasSegment,powerSegment,['Voltage and phase',supply],['Refrigerant',refrigerant],
+    ['Installation',data.installation],finish,variant,['Technical revision',revision ? 'R'+revision.padStart(2,'0') : '']].filter(([,value])=>value);
+  const commercial = commercialSegments.map(([,value])=>value).join('-');
+  const technical = technicalSegments.map(([,value])=>value).join('-');
+  const brandName = data.brand === 'custom' ? brand : CONFIG.brands[data.brand];
+  const productType = CONFIG.groups[data.group][data.product];
+  const summary = {
+    'Commercial Model Number':commercial,'Internal Technical Code':technical,
+    'Product Name':[brandName,data.series,rule.mode ? CONFIG.modes[rule.mode] : '',productType].filter(Boolean).join(' '),'Brand':brandName,
+    'Category':data.group,'Product Type':productType,'Product Series':CONFIG.series[data.series],
+    'Width (mm)':width,'Depth (mm)':depth,'Height (mm)':height,
+    'Actual Dimensions':actualDimensions ? [width,depth,height].join(' × ')+' mm' : '',
+    'Nominal Dimension Code':method === 'nominal' && data.rounding === 'manual' ? dimension : nominalDimensions,
+    'Commercial Dimension Code':dimension,'Height Identifier':heightCode,
+    ...Object.fromEntries(Object.entries(CONFIG.quantities).map(([key,label])=>[label,quantities.find(([name])=>name===label)?.[1] ?? ''])),
+    'Island Access':CONFIG.access[access[1]],'Energy Source':rule.energy[energy],
+    'Display Tiers':tiers,'Dishwasher Construction':construction ? CONFIG.construction[construction] : '',
+    'Washing Capacity':rule.dishwasher ? data.washingCapacity : '',
+    'Racks per Hour':racks,'Plates per Hour':plates,
+    'Burner Technology':blast ? CONFIG.blast[blast] : '',
+    'Faucet Quantity':faucets,'Faucet Type':faucetType ? CONFIG.faucetTypes[faucetType] : '',
+    'Water Cooling Design':deck ? CONFIG.deck[deck] : '',
+    'Capacity':capacity,'Door Configuration':door[1] ? CONFIG.doors[door[1]] : '',
+    'Compressor Technology':compressor[1] ? CONFIG.compressor[compressor[1]] : '',
+    'Refrigeration System':system[1] ? CONFIG.system[system[1]] : '',
+    'Operating Mode':rule.mode ? CONFIG.modes[rule.mode] : '',
+    'Heating Technology':heating[1] ? CONFIG.heating[heating[1]] : '',
+    'Night Curtain':curtain[1] ? CONFIG.curtain[curtain[1]] : '',
+    'Rated Gas Input (kW)':gasValue,'Rated Electrical Power (W)':watts || '',
+    'Electrical Supply':supply,'Refrigerant':refrigerant,'Operating Temperature':temperature,
+    'Installation':data.installation ? CONFIG.installation[data.installation] : '',
+    'Colour':colour ? CONFIG.colours[data.colour][0]+(colourRef ? ' '+colourRef : '') : '',
+    'Colour Code':colour,'Design Variant':variant[1],'Technical Revision':revision ? 'R'+revision.padStart(2,'0') : '',
+    'Original OEM Model Number':data.oem,'Supplier Name':data.supplier,'Design Description':data.design,'Product Remarks':data.remarks
+  };
+  return {commercial,technical,summary,commercialSegments,technicalSegments,errors,nominal:method === 'nominal' && data.rounding !== 'manual'};
+}
+function list(id,entries) {
+  const target = byId(id);
+  target.replaceChildren();
+  for (const [label,value] of entries) {
+    if (value === '' || value == null) continue;
+    make('dt',{textContent:label},target);
+    make('dd',{textContent:value},target);
+  }
+}
+let result;
+function update() {
+  const data = snapshot();
+  const invalid = Object.keys(controls).filter(id=>controls[id].validity?.badInput);
+  result = generate(data,invalid);
+  byId('commercial').textContent = result.commercial || '—';
+  byId('technical').textContent = result.technical || '—';
+  byId('warning').textContent = result.nominal ? 'Nominal rounding can give different dimensions the same code.' : '';
+  const dimensionMessages = ['Enter width.','Enter depth.','Enter height.'];
+  const pendingDimensions = result.errors.some(message=>dimensionMessages.includes(message));
+  byId('readyHint').textContent = pendingDimensions ? 'Fill in all three dimensions to enable copying.' : '';
+  byId('errors').textContent = [...new Set(result.errors)].filter(message=>!dimensionMessages.includes(message)).join(' ');
+  list('details',Object.entries(result.summary).slice(2));
+  list('commercialSegments',result.commercialSegments.map(([label,value])=>[value,label]));
+  list('technicalSegments',result.technicalSegments.map(([label,value])=>[value,label]));
+  for (const button of document.querySelectorAll('[data-action]')) button.disabled = !['reset','headers'].includes(button.dataset.action) && !!result.errors.length;
+  try { localStorage.setItem(STORAGE,JSON.stringify(data)); } catch {}
+}
+let selectedEquipment;
+form.addEventListener('input',event=>{
+  const id = event.target.name;
+  if (id === 'mode') {
+    if (!get('mode')) set('mode',rules(get('group'),get('product')).defaultMode);
+    const priorMode = selectedEquipment.mode;
+    const current = rules(get('group'),get('product'),get('mode'),get('energy'));
+    if (!current.refrigeration) {
+      for (const key of ['door','compressor','system','refrigerant','customRefrigerant','curtain']) set(key,'');
+    }
+    if (current.mode !== 'HOT') set('heating','');
+    if ((priorMode === 'HOT') !== (current.mode === 'HOT') || current.mode === 'AMB') {
+      set('minTemp','');
+      set('maxTemp','');
+    }
+  }
+  if (id === 'productPicker') {
+    const [category,code] = productPicker.value.split('|');
+    set('group',category);
+    fill(controls.product,CONFIG.groups[category]);
+    set('product',code);
+  }
+  if (id === 'energy') {
+    const energy = get('energy');
+    if (!hasOwn(CONFIG.gas,energy)) {
+      set('blast','');
+      set('gasPower','');
+    }
+    if (get('product') === 'KW') set(['E','IND'].includes(energy) ? 'qtyB' : 'qtyZ','');
+  }
+  if (id === 'faucets' && !(Number(get('faucets')) > 0)) set('faucetType','');
+  if (id === 'group' || id === 'product' || id === 'productPicker') {
+    if (id === 'group') fill(controls.product,CONFIG.groups[get('group')]);
+    const categoryRules = rules(get('group'),get('product'));
+    const priorEnergy = get('energy');
+    fill(controls.energy,categoryRules.energy);
+    set('energy',hasOwn(categoryRules.energy,priorEnergy) ? priorEnergy : Object.keys(categoryRules.energy)[0]);
+    set('mode',categoryRules.defaultMode);
+    const selected = rules(get('group'),get('product'),get('mode'),get('energy'));
+    refresh();
+    const incompatible = ['capacity','production','heating'];
+    if (!selected.cake) incompatible.push('tiers');
+    if (!selected.dishwasher) incompatible.push('construction','washingCapacity','racksPerHour','platesPerHour');
+    if (!selected.stove) incompatible.push('faucets','faucetType');
+    if (!selected.kwali) incompatible.push('blast','deck');
+    if (!hasOwn(CONFIG.gas,get('energy'))) incompatible.push('gasPower');
+    if (!selected.island) incompatible.push('access');
+    if (!selected.open || !selected.refrigeration) incompatible.push('curtain');
+    if (wrappers.door.hidden) incompatible.push('door');
+    if (wrappers.compressor.hidden) incompatible.push('compressor');
+    if (!selected.refrigeration) incompatible.push('system','refrigerant','customRefrigerant');
+    if (!selected.refrigeration && selected.mode !== 'HOT') incompatible.push('minTemp','maxTemp');
+    for (const suffix of Object.keys(CONFIG.quantities)) {
+      if (!selected.quantities.includes(suffix)) incompatible.push('qty'+suffix);
+    }
+    for (const key of incompatible) set(key,'');
+  }
+  refresh();
+  selectedEquipment = rules(get('group'),get('product'),get('mode'),get('energy'));
+  update();
+});
+form.addEventListener('paste',event=>{
+  if (!['width','depth','height'].includes(event.target.name)) return;
+  const value = event.clipboardData?.getData('text').trim();
+  const parts = value?.match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)(?:\s*mm)?$/i);
+  if (!parts) return;
+  event.preventDefault();
+  ['width','depth','height'].forEach((id,index)=>set(id,parts[index+1]));
+  update();
+});
+form.addEventListener('submit',event=>event.preventDefault());
+async function copy(text) {
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return; } catch {}
+  }
+  const focused = document.activeElement;
+  const input = make('textarea',{value:text,style:'position:fixed;left:-9999px'},document.body);
+  input.select();
+  try {
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    input.remove();
+    focused?.focus();
+  }
+}
+let statusTimer;
+function status(message) {
+  clearTimeout(statusTimer);
+  byId('status').textContent = message;
+  statusTimer = setTimeout(()=>{byId('status').textContent='';},4000);
+}
+document.querySelector('aside').addEventListener('click',async event=>{
+  const button = event.target.closest('[data-action]');
+  if (!button || button.disabled) return;
+  const action = button.dataset.action;
+  if (action === 'reset') {
+    restore({});
+    review.hidden = true;
+    sourceText.value = '';
+    importStatus.textContent = '';
+    selectedEquipment = rules(get('group'),get('product'),get('mode'),get('energy'));
+    update();
+    status('Form reset.');
+    return;
+  }
+  if (action === 'json') {
+    const json = {commercialModelNumber:result.commercial,internalTechnicalCode:result.technical,specifications:result.summary,segments:{commercial:result.commercialSegments,internal:result.technicalSegments}};
+    const url = URL.createObjectURL(new Blob([JSON.stringify(json,null,2)],{type:'application/json'}));
+    const link = make('a',{href:url,download:result.commercial+'.json'},document.body);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status('Product data exported.');
+    return;
+  }
+  const {commercial,technical,summary} = result;
+  const excelCell = value => {
+    const clean = String(value ?? '').replace(/[\t\r\n]+/g,' ');
+    return /^[=+@-]/.test(clean.trimStart()) ? "'"+clean : clean;
+  };
+  const specifications = Object.entries(summary).filter(([,v])=>v !== '' && v != null).map(([k,v])=>k+': '+v).join('\n');
+  const values = {
+    commercial,technical,both:specifications,specifications,
+    excel:Object.values(summary).map(excelCell).join('\t'),headers:Object.keys(summary).join('\t')
+  };
+  try { await copy(values[action]); status('Copied to clipboard.'); }
+  catch { status('Clipboard unavailable. You can select and copy the displayed text.'); }
+});
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORAGE)) ?? {}; } catch {}
+restore(saved);
+selectedEquipment = rules(get('group'),get('product'),get('mode'),get('energy'));
+update();
+</script>
+</body>
+</html>
